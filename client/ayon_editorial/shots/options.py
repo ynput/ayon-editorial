@@ -389,7 +389,7 @@ ALL_OVERRIDES: Tuple[str, ...] = (
     "hierarchy", "useShotName", "clipRename", "clipName", "segmentIndex",
     "countFrom", "countSteps", "folder", "episode", "sequence", "track",
     "shot", "vSyncOn", "clipVariant", "plate_product_type",
-    "export_audio", "sourceResolution",
+    "reviewTrackRegexPattern", "export_audio", "sourceResolution",
     "workfileFrameStart", "handleStart", "handleEnd", "includeHandles",
     "retimedHandles", "retimedFramerange",
 )

@@ -29,6 +29,10 @@ def clip_creator_overrides_enum() -> list[dict[str, str]]:
         {"value": "vSyncOn", "label": "Enable vertical sync"},
         {"value": "clipVariant", "label": "Product variant"},
         {"value": "plate_product_type", "label": "Plate product type"},
+        {
+            "value": "reviewTrackRegexPattern",
+            "label": "Review track pattern",
+        },
         {"value": "export_audio", "label": "Include audio"},
         {"value": "sourceResolution", "label": "Source resolution"},
         {"value": "workfileFrameStart", "label": "Workfile start frame"},

@@ -228,6 +228,35 @@ def test_profile_defaults_match_server_model():
     assert tuple(PROFILE_DEFAULTS["overrides"]) == ALL_OVERRIDES
 
 
+def test_server_overrides_enum_matches_client():
+    tree = ast.parse(SERVER.read_text())
+    func = next(
+        n for n in tree.body
+        if isinstance(n, ast.FunctionDef)
+        and n.name == "clip_creator_overrides_enum")
+    values = [
+        node.values[node.keys.index(next(
+            k for k in node.keys if getattr(k, "value", None) == "value"))
+        ].value
+        for node in ast.walk(func) if isinstance(node, ast.Dict)
+    ]
+    assert tuple(values) == ALL_OVERRIDES
+
+
+def test_every_profile_attribute_can_be_overridden():
+    # Profile fields are the creator keys, except the two list fields that
+    # feed the `clipVariant` and `plate_product_type` enums.
+    meta = {"host_names", "task_types", "overrides"}
+    alias = {
+        "clip_variants": "clipVariant",
+        "plate_product_types": "plate_product_type",
+    }
+    for key in PROFILE_DEFAULTS:
+        if key in meta:
+            continue
+        assert alias.get(key, key) in ALL_OVERRIDES, key
+
+
 def test_server_profile_groups_match_client():
     tree = ast.parse(SERVER.read_text())
     profile = next(
