@@ -44,7 +44,7 @@ def test_schema_is_union_of_both_hosts():
     hiero = supported_attribute_keys("hiero")
     flame = supported_attribute_keys("flame")
     assert {"useShotName", "segmentIndex"} <= flame - hiero
-    assert "reviewTrackRegexPattern" in hiero - flame
+    assert "reviewTrackRegexPattern" in hiero & flame
     # Hiero gains the retime flags.
     assert {"includeHandles", "retimedHandles", "retimedFramerange"} <= hiero
     assert "use_selection" in hiero & flame
@@ -110,14 +110,15 @@ def test_items_from_presets_and_tracks():
     assert [i["value"] for i in types] == ["plate"]
 
 
-def test_items_track_names_and_host_items():
+def test_items_track_names_and_regex_item():
     spec = _spec("reviewableSource")
     hiero = attribute_items(spec, None, ["V1", "V2"], "hiero")
     assert [i["value"] for i in hiero] == [
         None, "clip_media", "review_track_regex_pattern", "V1", "V2"]
     assert hiero[-1]["label"] == "Track: V2"
     flame = attribute_items(spec, None, ["V1"], "flame")
-    assert [i["value"] for i in flame] == [None, "clip_media", "V1"]
+    assert [i["value"] for i in flame] == [
+        None, "clip_media", "review_track_regex_pattern", "V1"]
 
 
 def test_vsync_track_without_tracks():
@@ -225,8 +226,8 @@ def test_profile_defaults_match_server_model():
 def test_hidden_all_overridable_shows_everything_supported():
     presets = dict(PROFILE_DEFAULTS)
     hidden = get_hidden_attributes(presets, supported_attribute_keys("flame"))
-    # vSyncTrack is shown with vSyncOn overridable; Hiero-only key hidden.
-    assert hidden == {"reviewTrackRegexPattern"}
+    # vSyncTrack is shown with vSyncOn overridable.
+    assert hidden == set()
 
 
 def test_hidden_flame_rule_not_overridable_is_hidden():

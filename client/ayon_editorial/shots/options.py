@@ -106,9 +106,8 @@ def instance_attribute_default(spec: "AttributeSpec", host_name: str) -> Any:
 TRACK_ENUM_KEYS = frozenset({"vSyncTrack", "reviewableSource"})
 
 # Enum items only some hosts can serve: (key, value) -> hosts.
-_ITEM_HOSTS: Dict[Tuple[str, Any], FrozenSet[str]] = {
-    ("reviewableSource", "review_track_regex_pattern"): frozenset({HIERO}),
-}
+# Empty while Hiero and Flame serve the same items.
+_ITEM_HOSTS: Dict[Tuple[str, Any], FrozenSet[str]] = {}
 
 _NO_TRACKS = (None, "<nothing to select>")
 
@@ -257,7 +256,7 @@ CLIP_CREATOR_ATTRIBUTES: Tuple[AttributeSpec, ...] = (
     _text(
         "reviewTrackRegexPattern", "Review track regex pattern",
         "Attempt to match track names against this regex pattern.",
-        _S_PUBLISH, hosts=_HIERO_ONLY, default="<track_name>_ref",
+        _S_PUBLISH, default="<track_name>_ref",
     ),
     _bool(
         "export_audio", "Include audio",
