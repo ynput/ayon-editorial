@@ -43,20 +43,7 @@ def clip_creator_overrides_enum() -> list[dict[str, str]]:
 ALL_OVERRIDES = [item["value"] for item in clip_creator_overrides_enum()]
 
 
-class ClipCreatorProfile(BaseSettingsModel):
-    """Preset of the clip creator for some hosts and task types."""
-
-    _layout = "expanded"
-    host_names: list[str] = SettingsField(
-        default_factory=list,
-        title="Host names",
-        description="Empty matches every host.",
-    )
-    task_types: list[str] = SettingsField(
-        default_factory=list,
-        title="Task types",
-        enum_resolver=task_types_enum,
-    )
+class ClipCreatorArtist(BaseSettingsModel):
     overrides: list[str] = SettingsField(
         default_factory=lambda: list(ALL_OVERRIDES),
         title="Artist can change",
@@ -67,10 +54,10 @@ class ClipCreatorProfile(BaseSettingsModel):
         ),
     )
 
-    # Shot hierarchy and naming
+
+class ClipCreatorNaming(BaseSettingsModel):
     hierarchy: str = SettingsField(
         "{folder}/{sequence}", title="Shot parent hierarchy",
-        section="Shot Hierarchy And Rename Settings",
     )
     useShotName: bool = SettingsField(
         False, title="Use shot name (Flame)",
@@ -85,20 +72,17 @@ class ClipCreatorProfile(BaseSettingsModel):
     countFrom: int = SettingsField(10, title="Count sequence from")
     countSteps: int = SettingsField(10, title="Stepping number")
 
-    # Shot template keys
-    folder: str = SettingsField(
-        "shots", title="{folder}", section="Shot Template Keys",
-    )
+
+class ClipCreatorTemplateKeys(BaseSettingsModel):
+    folder: str = SettingsField("shots", title="{folder}")
     episode: str = SettingsField("ep01", title="{episode}")
     sequence: str = SettingsField("sq01", title="{sequence}")
     track: str = SettingsField("{_track_}", title="{track}")
     shot: str = SettingsField("sh###", title="{shot}")
 
-    # Vertical sync and products
-    vSyncOn: bool = SettingsField(
-        False, title="Enable vertical sync",
-        section="Vertical Synchronization And Products",
-    )
+
+class ClipCreatorProducts(BaseSettingsModel):
+    vSyncOn: bool = SettingsField(False, title="Enable vertical sync")
     clip_variants: list[str] = SettingsField(
         default_factory=lambda: [
             "<track_name>", "main", "bg", "fg", "animatic"
@@ -119,10 +103,10 @@ class ClipCreatorProfile(BaseSettingsModel):
         False, title="Source resolution",
     )
 
-    # Frame ranges and retimes
+
+class ClipCreatorFrames(BaseSettingsModel):
     workfileFrameStart: int = SettingsField(
         1001, title="Workfile start frame",
-        section="Frame Ranges And Retimes",
     )
     handleStart: int = SettingsField(10, title="Handle start (head)")
     handleEnd: int = SettingsField(10, title="Handle end (tail)")
@@ -137,6 +121,46 @@ class ClipCreatorProfile(BaseSettingsModel):
     retimedFramerange: bool = SettingsField(
         True, title="Retimed shot frame range",
         description="The shot frame range is the retimed source length.",
+    )
+
+
+class ClipCreatorProfile(BaseSettingsModel):
+    """Preset of the clip creator for some hosts and task types.
+
+    Only the name and the filters are always visible; the attributes are
+    in collapsible groups. The client flattens the groups into the
+    creator's pre-create keys (`PROFILE_GROUPS` in `shots/options.py`).
+    """
+
+    name: str = SettingsField("", title="Name")
+    host_names: list[str] = SettingsField(
+        default_factory=list,
+        title="Host names",
+        description="Empty matches every host.",
+    )
+    task_types: list[str] = SettingsField(
+        default_factory=list,
+        title="Task types",
+        enum_resolver=task_types_enum,
+    )
+    artist: ClipCreatorArtist = SettingsField(
+        default_factory=ClipCreatorArtist, title="Artist options",
+    )
+    naming: ClipCreatorNaming = SettingsField(
+        default_factory=ClipCreatorNaming,
+        title="Shot hierarchy and rename",
+    )
+    template_keys: ClipCreatorTemplateKeys = SettingsField(
+        default_factory=ClipCreatorTemplateKeys,
+        title="Shot template keys",
+    )
+    products: ClipCreatorProducts = SettingsField(
+        default_factory=ClipCreatorProducts,
+        title="Vertical sync and products",
+    )
+    frames: ClipCreatorFrames = SettingsField(
+        default_factory=ClipCreatorFrames,
+        title="Frame ranges and retimes",
     )
 
 
@@ -162,72 +186,75 @@ class EditorialCreateModel(BaseSettingsModel):
 
 # Each host's defaults before the MVP, so nothing changes for a studio
 # without overrides.
+_COMMON_DEFAULTS = {
+    "artist": {"overrides": list(ALL_OVERRIDES)},
+    "naming": {
+        "hierarchy": "{folder}/{sequence}",
+        "useShotName": False,
+        "clipRename": True,
+        "clipName": "{track}{sequence}{shot}",
+        "segmentIndex": False,
+        "countFrom": 10,
+        "countSteps": 10,
+    },
+    "template_keys": {
+        "folder": "shots",
+        "episode": "ep01",
+        "sequence": "sq01",
+        "track": "{_track_}",
+        "shot": "sh###",
+    },
+    "products": {
+        "vSyncOn": False,
+        "clip_variants": ["<track_name>", "main", "bg", "fg", "animatic"],
+        "plate_product_types": [],
+        "reviewTrackRegexPattern": "<track_name>_ref",
+        "export_audio": False,
+        "sourceResolution": False,
+    },
+    "frames": {
+        "workfileFrameStart": 1001,
+        "handleStart": 10,
+        "handleEnd": 10,
+        "includeHandles": False,
+        "retimedHandles": True,
+        # Hiero had no retimed frame range before the MVP.
+        "retimedFramerange": False,
+    },
+}
+
+
+def _profile(name, host_name, **groups):
+    """A default profile: the common values with `groups` merged in."""
+    profile = {
+        "name": name,
+        "host_names": [host_name],
+        "task_types": [],
+    }
+    for group, values in _COMMON_DEFAULTS.items():
+        profile[group] = {**values, **groups.get(group, {})}
+    return profile
+
+
 DEFAULT_CREATE_VALUES = {
     "CreateShotClip": {
         "profiles": [
-            {
-                "host_names": ["hiero"],
-                "task_types": [],
-                "overrides": list(ALL_OVERRIDES),
-                "hierarchy": "{folder}/{sequence}",
-                "useShotName": False,
-                "clipRename": True,
-                "clipName": "{track}{sequence}{shot}",
-                "segmentIndex": False,
-                "countFrom": 10,
-                "countSteps": 10,
-                "folder": "shots",
-                "episode": "ep01",
-                "sequence": "sq01",
-                "track": "{_track_}",
-                "shot": "sh###",
-                "vSyncOn": False,
-                "clip_variants": [
-                    "<track_name>", "main", "bg", "fg", "animatic"
-                ],
-                "plate_product_types": [],
-                "reviewTrackRegexPattern": "<track_name>_ref",
-                "export_audio": False,
-                "sourceResolution": False,
-                "workfileFrameStart": 1001,
-                "handleStart": 10,
-                "handleEnd": 10,
-                "includeHandles": False,
-                "retimedHandles": True,
-                # Hiero had no retimed frame range before the MVP.
-                "retimedFramerange": False,
-            },
-            {
-                "host_names": ["flame"],
-                "task_types": [],
-                "overrides": list(ALL_OVERRIDES),
-                "hierarchy": "{folder}/{sequence}",
-                "useShotName": True,
-                "clipRename": False,
-                "clipName": "{sequence}{shot}",
-                "segmentIndex": True,
-                "countFrom": 10,
-                "countSteps": 10,
-                "folder": "shots",
-                "episode": "ep01",
-                "sequence": "a",
-                "track": "{_track_}",
-                "shot": "####",
-                "vSyncOn": False,
-                "clip_variants": [
-                    "<track_name>", "main", "bg", "fg", "animatic"
-                ],
-                "plate_product_types": [],
-                "reviewTrackRegexPattern": "<track_name>_ref",
-                "export_audio": False,
-                "sourceResolution": False,
-                "workfileFrameStart": 1001,
-                "handleStart": 5,
-                "handleEnd": 5,
-                "includeHandles": False,
-                "retimedHandles": True,
-                "retimedFramerange": True,
-            },
+            _profile("Hiero", "hiero"),
+            _profile(
+                "Flame", "flame",
+                naming={
+                    "useShotName": True,
+                    "clipRename": False,
+                    "clipName": "{sequence}{shot}",
+                    "segmentIndex": True,
+                },
+                template_keys={"sequence": "a", "shot": "####"},
+                frames={
+                    "handleStart": 5,
+                    "handleEnd": 5,
+                    "retimedFramerange": True,
+                },
+            ),
         ],
     },
 }

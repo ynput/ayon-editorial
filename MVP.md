@@ -60,9 +60,15 @@ video track names, the clip rename, and the metadata I/O.
 `project_settings["editorial"]["create"]["CreateShotClip"]["profiles"]`:
 a list of profiles filtered by `host_names` and `task_types` (empty matches
 all; the most specific match wins, as `ayon_core.lib.filter_profiles`).
-Every profile has the same unified attribute set; `overrides` lists the
-attributes the artist may change in the creator, the rest are taken from
-the profile and hidden. A host can only show the attributes it supports
+Every profile has the same unified attribute set; `artist.overrides` lists
+the attributes the artist may change in the creator, the rest are taken
+from the profile and hidden.
+
+In the settings UI a profile is a collapsible item titled by its `name`.
+Only the name, `host_names` and `task_types` are always visible; the rest
+sits in collapsible groups (`artist`, `naming`, `template_keys`,
+`products`, `frames`). The client flattens the groups into the creator's
+pre-create keys (`flatten_profile`). A host can only show the attributes it supports
 (`useShotName` and `segmentIndex` are Flame only).
 
 Defaults: one profile for `hiero` and one for `flame`, with each host's

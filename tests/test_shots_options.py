@@ -9,12 +9,14 @@ from ayon_editorial.shots.options import (
     ALL_OVERRIDES,
     CLIP_CREATOR_ATTRIBUTES,
     PROFILE_DEFAULTS,
+    PROFILE_GROUPS,
     SHOT_INSTANCE_ATTRIBUTES,
     attribute_default,
     attribute_items,
     fill_hidden_values,
     filter_profiles,
     get_clip_creator_presets,
+    flatten_profile,
     get_hidden_attributes,
     supported_attribute_keys,
 )
@@ -202,23 +204,63 @@ def test_presets_without_match_are_defaults():
 
 def test_profile_defaults_match_server_model():
     tree = ast.parse(SERVER.read_text())
-    model = next(
+    classes = {
+        n.name: n for n in tree.body if isinstance(n, ast.ClassDef)}
+    groups = [
+        name for name in classes
+        if name.startswith("ClipCreator") and name != "ClipCreatorProfile"
+    ]
+    assert len(groups) == len(PROFILE_GROUPS)
+    checked = 0
+    for name in groups:
+        for node in classes[name].body:
+            if not (
+                isinstance(node, ast.AnnAssign)
+                and isinstance(node.value, ast.Call)
+                and node.value.args
+                and isinstance(node.value.args[0], ast.Constant)
+            ):
+                continue
+            key = node.target.id
+            assert PROFILE_DEFAULTS[key] == node.value.args[0].value, key
+            checked += 1
+    assert checked >= 19
+    assert tuple(PROFILE_DEFAULTS["overrides"]) == ALL_OVERRIDES
+
+
+def test_server_profile_groups_match_client():
+    tree = ast.parse(SERVER.read_text())
+    profile = next(
         n for n in tree.body
         if isinstance(n, ast.ClassDef) and n.name == "ClipCreatorProfile")
-    checked = 0
-    for node in model.body:
-        if not (
-            isinstance(node, ast.AnnAssign)
-            and isinstance(node.value, ast.Call)
-            and node.value.args
-            and isinstance(node.value.args[0], ast.Constant)
-        ):
-            continue
-        key = node.target.id
-        assert PROFILE_DEFAULTS[key] == node.value.args[0].value, key
-        checked += 1
-    assert checked >= 20
-    assert tuple(PROFILE_DEFAULTS["overrides"]) == ALL_OVERRIDES
+    fields = [
+        n.target.id for n in profile.body if isinstance(n, ast.AnnAssign)]
+    assert fields[:3] == ["name", "host_names", "task_types"]
+    assert tuple(fields[3:]) == PROFILE_GROUPS
+
+
+def test_flatten_profile_lifts_groups_and_keeps_flat_keys():
+    nested = {
+        "host_names": ["flame"],
+        "naming": {"clipName": "{shot}"},
+        "frames": {"handleStart": 3},
+    }
+    assert flatten_profile(nested) == {
+        "host_names": ["flame"], "clipName": "{shot}", "handleStart": 3}
+    flat = {"host_names": ["flame"], "handleStart": 3}
+    assert flatten_profile(flat) == flat
+
+
+def test_presets_from_grouped_profile():
+    settings = _settings({
+        "host_names": ["flame"],
+        "artist": {"overrides": ["shot"]},
+        "frames": {"handleStart": 3},
+    })
+    presets = get_clip_creator_presets(settings, "flame")
+    assert presets["handleStart"] == 3
+    assert presets["overrides"] == ["shot"]
+    assert presets["countFrom"] == PROFILE_DEFAULTS["countFrom"]
 
 
 # -- hidden ------------------------------------------------------------

@@ -36,12 +36,14 @@ __all__ = [
     "CLIP_CREATOR_ATTRIBUTES",
     "PLATE_INSTANCE_ATTRIBUTES",
     "PROFILE_DEFAULTS",
+    "PROFILE_GROUPS",
     "SHOT_INSTANCE_ATTRIBUTES",
     "TRACK_ENUM_KEYS",
     "attribute_default",
     "attribute_items",
     "fill_hidden_values",
     "filter_profiles",
+    "flatten_profile",
     "get_clip_creator_presets",
     "get_hidden_attributes",
     "supported_attribute_keys",
@@ -501,6 +503,27 @@ def filter_profiles(
     return dict(best[0][0])
 
 
+# Collapsible groups of a profile in the server settings; their fields are
+# the flat pre-create keys of the creator.
+PROFILE_GROUPS: Tuple[str, ...] = (
+    "artist", "naming", "template_keys", "products", "frames",
+)
+
+
+def flatten_profile(profile: Mapping[str, Any]) -> Dict[str, Any]:
+    """Profile with the fields of its groups lifted to the top level.
+
+    A profile that is already flat (older settings) is returned as it is.
+    """
+    flat: Dict[str, Any] = {}
+    for key, value in profile.items():
+        if key in PROFILE_GROUPS and isinstance(value, Mapping):
+            flat.update(value)
+        else:
+            flat[key] = value
+    return flat
+
+
 def get_clip_creator_presets(
     editorial_settings: Mapping[str, Any],
     host_name: str,
@@ -527,7 +550,7 @@ def get_clip_creator_presets(
     if profile is None:
         log.debug("No clip creator profile for %s, using defaults", host_name)
     else:
-        presets.update(profile)
+        presets.update(flatten_profile(profile))
     return presets
 
 
