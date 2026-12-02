@@ -58,7 +58,8 @@ video track names, the clip rename, and the metadata I/O.
 ## Settings
 
 `project_settings["editorial"]["create"]["CreateShotClip"]["profiles"]`:
-a list of profiles filtered by `host_names` and `task_types` (empty matches
+a list of profiles filtered by `host_names` (enum of the hosts with the
+shared creator, `HOSTS`: `flame`, `hiero`) and `task_types` (empty matches
 all; the most specific match wins, as `ayon_core.lib.filter_profiles`).
 Every profile has the same unified attribute set; `artist.overrides` lists
 the attributes the artist may change in the creator, the rest are taken

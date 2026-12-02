@@ -32,6 +32,7 @@ from typing import (
 __all__ = [
     "ALL_OVERRIDES",
     "AUDIO_INSTANCE_ATTRIBUTES",
+    "HOSTS",
     "AttributeSpec",
     "CLIP_CREATOR_ATTRIBUTES",
     "PLATE_INSTANCE_ATTRIBUTES",
@@ -53,6 +54,9 @@ log = logging.getLogger(__name__)
 
 HIERO = "hiero"
 FLAME = "flame"
+# Hosts the clip creator profiles can select; the server's host enum
+# lists the same. Add a host here and there when it gets the creator.
+HOSTS: Tuple[str, ...] = (FLAME, HIERO)
 
 Item = Tuple[Any, str]
 

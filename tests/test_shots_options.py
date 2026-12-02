@@ -8,6 +8,7 @@ from ayon_editorial.shots import options
 from ayon_editorial.shots.options import (
     ALL_OVERRIDES,
     CLIP_CREATOR_ATTRIBUTES,
+    HOSTS,
     PROFILE_DEFAULTS,
     PROFILE_GROUPS,
     SHOT_INSTANCE_ATTRIBUTES,
@@ -229,18 +230,23 @@ def test_profile_defaults_match_server_model():
 
 
 def test_server_overrides_enum_matches_client():
+    assert _enum_values("clip_creator_overrides_enum") == ALL_OVERRIDES
+
+
+def _enum_values(name):
     tree = ast.parse(SERVER.read_text())
     func = next(
         n for n in tree.body
-        if isinstance(n, ast.FunctionDef)
-        and n.name == "clip_creator_overrides_enum")
-    values = [
-        node.values[node.keys.index(next(
-            k for k in node.keys if getattr(k, "value", None) == "value"))
-        ].value
+        if isinstance(n, ast.FunctionDef) and n.name == name)
+    return tuple(
+        node.values[[getattr(k, "value", None) for k in node.keys]
+                    .index("value")].value
         for node in ast.walk(func) if isinstance(node, ast.Dict)
-    ]
-    assert tuple(values) == ALL_OVERRIDES
+    )
+
+
+def test_server_host_enum_matches_client():
+    assert _enum_values("clip_creator_hosts_enum") == HOSTS
 
 
 def test_every_profile_attribute_can_be_overridden():

@@ -11,6 +11,14 @@ from ayon_server.settings import (
 )
 
 
+def clip_creator_hosts_enum() -> list[dict[str, str]]:
+    """Hosts with the shared clip creator (`HOSTS` in `shots/options.py`)."""
+    return [
+        {"value": "flame", "label": "Flame"},
+        {"value": "hiero", "label": "Hiero"},
+    ]
+
+
 def clip_creator_overrides_enum() -> list[dict[str, str]]:
     """Attributes the artist may change in the clip creator."""
     return [
@@ -141,6 +149,7 @@ class ClipCreatorProfile(BaseSettingsModel):
         default_factory=list,
         title="Host names",
         description="Empty matches every host.",
+        enum_resolver=clip_creator_hosts_enum,
     )
     task_types: list[str] = SettingsField(
         default_factory=list,
