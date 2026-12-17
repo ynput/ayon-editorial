@@ -42,6 +42,7 @@ def test_layout(built_package):
         "package.py",
         "LICENSE",
         "server/__init__.py",
+        "server/addon.py",
         "server/settings/main.py",
         "private/client.zip",
     ):
